@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { onProvider } from '../prompts.middleware.js';
-import { cleanModels, localCatalogUrl, writeCatalog } from '../lib/catalog.mjs';
+import { catalogHeaders, cleanModels, localCatalogUrl, writeCatalog } from '../lib/catalog.mjs';
 import { mkdtemp, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -17,6 +17,19 @@ test('routed model and provider determine the prompt, including routing groups',
   assert.equal(onProvider({ system: 'original' }, context('anthropic', 'unknown')), undefined);
   assert.equal(onProvider({ system: 'original' }, context('anthropic', 'one', 'one/model-a')).system, 'original\n\nA 的规则');
 });
+test('a group rule applies to every attempt alongside the routed model rule', () => {
+  const first = context();
+  first.model = 'group/development';
+  first.options.rules[first.model] = { prompt: '开发组规则', position: 'prepend' };
+  assert.equal(onProvider({ system: 'original' }, first).system, '开发组规则\n\noriginal\n\nA 的规则');
+  const fallback = { ...first, provider: { id: 'two', model: 'model-a' } };
+  assert.equal(onProvider({ system: 'original' }, fallback).system, '开发组规则\n\noriginal\n\nB 的规则');
+  const otherGroup = { ...first, model: 'group/other' };
+  assert.equal(onProvider({ system: 'original' }, otherGroup).system, 'original\n\nA 的规则');
+  const bareAlias = { ...first, model: 'development' };
+  assert.equal(onProvider({ system: 'original' }, bareAlias).system, 'original\n\nA 的规则');
+});
+
 test('disabled, empty and missing rules are no-ops', () => {
   const ctx = context();
   ctx.options.enabled = false; assert.equal(onProvider({}, ctx), undefined);
@@ -77,11 +90,21 @@ test('unsupported protocol and unexpected shape are no-ops', () => {
   assert.equal(onProvider({}, context('unknown')), undefined);
   assert.equal(onProvider({}, context('chat')), undefined);
 });
-test('catalog contains only public model metadata, excludes groups and duplicates', () => {
+test('catalog keeps canonical chat models and groups without exposing extra metadata', () => {
+  assert.equal(catalogHeaders['X-Magpie-Drawers'], 'true');
   const output = cleanModels({ data: [
-    { id: 'one/a', name: '模型 A', apiKey: 'never expose' }, { id: 'one/a' }, { id: 'group/auto' }, { id: 'two/b' }, { name: 'bad' }
+    { id: 'one/a', name: '模型 A', apiKey: 'never expose' }, { id: 'one/a' },
+    { id: 'group/development', display_name: '日常开发' },
+    { id: 'openai/gpt-6.2-sol', display_name: 'GPT-6.2 Sol' }, { id: 'gpt-6.2-sol' },
+    { id: 'openai/gpt-image-2', kind: 'image' }, { id: 'one/decision', kind: 'decision' },
+    { id: 'two/b' }, { name: 'bad' }
   ] });
-  assert.deepEqual(output, [{ id: 'one/a', name: '模型 A', provider: 'one' }, { id: 'two/b', name: 'b', provider: 'two' }]);
+  assert.deepEqual(output, [
+    { id: 'group/development', name: '日常开发', provider: 'group' },
+    { id: 'one/a', name: '模型 A', provider: 'one' },
+    { id: 'openai/gpt-6.2-sol', name: 'GPT-6.2 Sol', provider: 'openai' },
+    { id: 'two/b', name: 'b', provider: 'two' }
+  ]);
   assert.throws(() => cleanModels({}));
 });
 test('catalog fetch accepts local HTTP only, never forwards secrets or remote addresses', () => {

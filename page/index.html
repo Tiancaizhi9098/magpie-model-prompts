@@ -16,7 +16,7 @@
   <div id="error" class="notice error" role="alert" hidden></div>
   <main class="workspace">
     <aside class="sidebar">
-      <div class="list-heading"><strong>我的模型 <span id="count" class="count">0</span></strong><button id="refresh" type="button" class="quiet">刷新</button></div>
+      <div class="list-heading"><strong>模型与路由组 <span id="count" class="count">0</span></strong><button id="refresh" type="button" class="quiet">刷新</button></div>
       <label class="sr-only" for="search">搜索模型</label><input id="search" type="search" placeholder="搜索模型或供应商…" autocomplete="off">
       <div id="models" class="model-list" role="list" aria-label="模型列表"></div>
       <p id="catalog-status" class="catalog-status" aria-live="polite">正在识别 Magpie 模型…</p>
@@ -33,6 +33,6 @@
       <footer class="editor-footer"><span id="save-status" role="status">正在连接 Magpie…</span><button id="save" class="primary" type="button" disabled>保存全部</button></footer>
     </section>
   </main>
-  <p class="footnote">支持 Claude Code、Codex、OpenCode 等经过 Magpie 的请求。路由组使用实际落到的模型提示词。</p>
+  <p class="footnote">支持 Claude Code、Codex、OpenCode 等经过 Magpie 的请求。调用路由组时，组提示词和实际模型的提示词都生效。</p>
 </body>
 </html>

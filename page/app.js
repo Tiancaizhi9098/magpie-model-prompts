@@ -41,7 +41,9 @@
       const name = document.createElement('span'); name.textContent = m.name; title.append(name);
       const rule = state.rules[m.id];
       if (rule?.prompt?.trim()) { const dot = document.createElement('span'); dot.className = 'dot' + (rule.enabled === false ? ' off' : ''); dot.title = rule.enabled === false ? '已暂停' : '已配置提示词'; title.append(dot); }
-      const sub = document.createElement('span'); sub.className = 'model-sub'; sub.textContent = m.provider + (m.missing ? ' · 当前未开放' : '');
+      const sub = document.createElement('span'); sub.className = 'model-sub';
+      const source = m.provider === 'group' ? '路由组' : m.provider === 'auto' ? '自动路由组' : m.provider;
+      sub.textContent = source + (m.missing ? ' · 当前未开放' : '');
       button.append(title, sub); button.addEventListener('click', () => select(m.id)); $('models').append(button);
     }
     if (!$('models').children.length) { const p = document.createElement('p'); p.className = 'catalog-status'; p.textContent = query ? '没有匹配的模型' : '还没有识别到开放的模型'; $('models').append(p); }

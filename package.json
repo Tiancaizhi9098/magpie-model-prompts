@@ -1,6 +1,6 @@
 {
   "name": "magpie-model-prompts",
-  "version": "2.0.1",
+  "version": "2.1.0",
   "description": "在 Magpie 中自动识别模型，为每个模型分别粘贴并追加系统提示词。",
   "type": "module",
   "main": "./index.mjs",
