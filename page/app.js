@@ -66,7 +66,7 @@
   async function refreshCatalog() {
     if (catalogLoading) return;
     catalogLoading = true;
-    try { applyCatalog(await api('/api/models')); }
+    try { applyCatalog(await api('api/models')); }
     catch { $('catalog-status').textContent = '模型列表读取失败，请点击刷新重试'; }
     finally { catalogLoading = false; }
   }
@@ -79,7 +79,7 @@
       for (const [id, rule] of Object.entries(state.rules)) if (rule.prompt?.trim()) rules[id] = { enabled: rule.enabled !== false, prompt: rule.prompt, position: rule.position === 'prepend' ? 'prepend' : 'append' };
       const payload = { revision: storedRevision, state: { version: 2, enabled: state.enabled, rules } };
       if (new TextEncoder().encode(JSON.stringify(payload)).length > 8 * 1024 * 1024 - 2048) throw new Error('提示词总量超过 8 MB，请适当缩短部分内容。');
-      const saved = await api('/api/state', payload);
+      const saved = await api('api/state', payload);
       storedRevision = saved.revision;
       if (revision === savingRevision) { state.rules = rules; state.dirty = false; $('save-status').textContent = '已保存 · 后续请求生效'; }
       else { $('save-status').textContent = '保存完成，另有新的修改待保存'; }
@@ -100,7 +100,7 @@
     if (!window.magpie) { error('请从 Magpie 的“模型提示词”插件页面打开。'); return; }
     try {
       await magpie.ready;
-      const options = await api('/api/state');
+      const options = await api('api/state');
       storedRevision = options.revision;
       state.enabled = options.enabled !== false; $('enabled').checked = state.enabled;
       if (options.rules && typeof options.rules === 'object') for (const [id, rule] of Object.entries(options.rules)) {
