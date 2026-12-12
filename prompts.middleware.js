@@ -1,4 +1,4 @@
-import { TURN_FIELD, injectPrompt, modelTag, routedModelId, selectRules } from "./lib/prompts.js";
+import { TURN_FIELD, hasSystemPrompt, injectPrompt, modelTag, routedModelId, selectRules } from "./lib/prompts.js";
 
 // Only ctx.state survives into each provider attempt. Never pass the internal
 // hint to routing, the upstream provider or the model's conversation history.
@@ -19,6 +19,7 @@ export function onProvider(body, ctx) {
   }
   let updated;
   for (const rule of selectRules(ctx)) {
+    if (frequency === 'smart' && hasSystemPrompt(body, ctx.protocol, rule.prompt)) continue;
     const result = injectPrompt(body, ctx.protocol, rule.prompt, rule.position);
     if (result !== undefined) updated = result;
   }

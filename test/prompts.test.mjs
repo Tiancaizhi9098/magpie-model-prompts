@@ -73,6 +73,57 @@ test('only automatic groups normalize version separators and vendor snapshot dat
   assert.equal(canonicalModelId('one/kimi-k3.1-pro-261024'), 'one/kimi-k3.1-pro-261024');
 });
 
+test('smart checks each system format and leaves existing rules and cache controls intact', () => {
+  const rule = '用中文回答。\n保留代码。';
+  const parts = [{ type: 'text', text: '用中文回答。', cache_control: { type: 'ephemeral' } },
+    { type: 'text', text: '保留代码。' }];
+  for (const [protocol, original] of [
+    ['anthropic', { system: parts }],
+    ['chat', { messages: [{ role: 'system', content: 'base' }, { role: 'developer', content: parts }] }],
+    ['responses', { instructions: 'base\n\n' + rule + '\n\nmore' }],
+    ['responses', { input: [{ role: 'developer', content: [{ type: 'input_text', text: rule }] }] }],
+    ['gemini', { systemInstruction: { parts } }],
+    ['gemini', { system_instruction: { parts } }]
+  ]) {
+    const ctx = context(protocol);
+    ctx.options.frequency = 'smart';
+    ctx.options.rules['one/model-a'].prompt = rule.replace('\n', '\r\n');
+    const body = structuredClone(original);
+    assert.equal(onProvider(body, ctx), undefined, protocol);
+    assert.deepEqual(body, original);
+  }
+});
+
+test('smart ignores quotes outside instructions and remains idempotent for either position', () => {
+  for (const position of ['prepend', 'append']) {
+    for (const [protocol, body] of [
+      ['chat', { messages: ['user','assistant','tool'].map(role => ({ role, content: '回答' })) }],
+      ['responses', { instructions: '不要回答', input: [{ role: 'user', content: '回答' }] }],
+      ['anthropic', { system: 'base', messages: [{ role: 'user', content: '回答' }] }],
+      ['gemini', { contents: [{ role: 'user', parts: [{ text: '回答' }] }] }]
+    ]) {
+      const ctx = context(protocol);
+      ctx.options.frequency = 'smart';
+      ctx.options.rules['one/model-a'] = { prompt: ' 回答 ', position };
+      assert.equal(onProvider(body, ctx), body);
+      const sent = structuredClone(body);
+      assert.equal(onProvider(body, ctx), undefined);
+      assert.deepEqual(body, sent);
+    }
+  }
+});
+
+test('smart avoids identical group and model prompts without changing always mode', () => {
+  const ctx = context('chat');
+  ctx.model = 'group/auto-glm-5-4';
+  ctx.options.rules['auto/glm-5.4'] = { prompt: 'A 的规则', position: 'prepend' };
+  ctx.options.frequency = 'smart';
+  const fresh = () => ({ messages: [{ role: 'system', content: 'base' }] });
+  assert.equal(onProvider(fresh(), ctx).messages[0].content, 'A 的规则\n\nbase');
+  ctx.options.frequency = 'always';
+  assert.equal(onProvider(fresh(), ctx).messages[0].content, 'A 的规则\n\nbase\n\nA 的规则');
+});
+
 test('disabled, empty and missing rules are no-ops', () => {
   const ctx = context();
   ctx.options.enabled = false; assert.equal(onProvider({}, ctx), undefined);

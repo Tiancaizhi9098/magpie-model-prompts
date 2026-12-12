@@ -40,11 +40,24 @@ test('fresh and legacy settings default to first turn and model changes', async 
 });
 
 test('saved choices override the default, including per-request injection', async () => {
-  for (const frequency of ['always', 'first', switched]) {
+  for (const frequency of ['always', 'first', switched, 'smart']) {
     assert.equal(validateState({ rules, frequency }).frequency, frequency);
   }
   const send = gateway('always');
   for (let i = 0; i < 3; i++) assert.equal((await send('s', 'one/a'))().system, 'A');
+});
+
+test('smart restores missing rules on follow-ups and checks each route independently', async () => {
+  let lookups = 0;
+  const send = gateway('smart', () => { lookups++; });
+  for (const system of ['base', 'base', 'base\n\ngroup', 'base\n\nA', 'base\n\ngroup\n\nA']) {
+    const attempt = await send('same', 'group/dev', { system });
+    for (const [model, text] of [['one/a', 'A'], ['two/a', 'B']]) {
+      const missing = ['group', text].filter(value => !system.split('\n').includes(value));
+      assert.equal(attempt(model)?.system, missing.length ? [system, ...missing].join('\n\n') : undefined);
+    }
+  }
+  assert.equal(lookups, 0);
 });
 
 test('first-or-switch isolates conversations and handles A → B → A and unconfigured models', async () => {
