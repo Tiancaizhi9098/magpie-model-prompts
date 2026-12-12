@@ -1,6 +1,7 @@
 (() => {
   'use strict';
   const $ = id => document.getElementById(id);
+  const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
   const token = decodeURIComponent(location.hash.slice(1));
   const models = new Map(), rules = new Map();
   let selected = '', storedRevision, edits = 0, saving = false, loading = false;
@@ -57,6 +58,7 @@
 
   function select(id) {
     if (!id || id === selected) return;
+    const switching = !!selected;
     selected = id;
     const rule = rules.get(id);
     $('empty').hidden = true;
@@ -66,11 +68,22 @@
     $('rule-enabled').checked = rule?.enabled !== false;
     $('position').value = rule?.position === 'prepend' ? 'prepend' : 'append';
     $('models').querySelector('[aria-pressed="true"]')?.setAttribute('aria-pressed', 'false');
+    if (switching && !reducedMotion.matches) {
+      // Change the text immediately. Only the displayed value fades into place.
+      for (const node of [$('model-id'), $('prompt')]) {
+        node.animate([{ opacity: .55, transform: 'translateY(3px)' }, { opacity: 1, transform: 'none' }],
+          { duration: 180, easing: 'cubic-bezier(.23,1,.32,1)' });
+      }
+    }
   }
 
-  async function refresh() {
+  async function refresh(event) {
     if (loading) return;
     loading = true;
+    if (event?.type === 'click' && !reducedMotion.matches) {
+      $('refresh').querySelector('svg').animate([{ transform: 'rotate(-180deg)' }, { transform: 'rotate(0)' }],
+        { duration: 350, easing: 'ease-out' });
+    }
     $('refresh').disabled = true;
     try {
       const { models: rows } = await api('models');
@@ -154,7 +167,7 @@
     const state = await pending;
     storedRevision = state.revision;
     $('enabled').checked = state.enabled;
-    $('frequency').value = state.frequency || 'always';
+    if (state.frequency) $('frequency').value = state.frequency;
     $('enabled').disabled = $('frequency').disabled = $('search').disabled = false;
     for (const [id, rule] of Object.entries(state.rules)) rules.set(id, rule);
     select(rules.keys().next().value || models.keys().next().value);

@@ -26,11 +26,22 @@ function gateway(frequency = switched, fetcher = offline) {
   };
 }
 
-test('older and unknown settings retain per-request injection', async () => {
-  assert.equal(emptyState().frequency, 'always');
-  for (const frequency of [undefined, 'unknown', 'always', 'first', switched]) {
-    const state = validateState({ rules, frequency });
-    assert.equal(state.frequency, ['first', switched].includes(frequency) ? frequency : 'always');
+test('fresh and legacy settings default to first turn and model changes', async () => {
+  assert.equal(emptyState().frequency, switched);
+  assert.equal(validateState({ rules, frequency: 'unknown' }).frequency, switched);
+  const legacy = validateState({ rules });
+  assert.equal(legacy.frequency, switched);
+  const send = gateway(legacy.frequency);
+  const results = [];
+  for (const model of ['one/a','one/a','two/a','two/a','one/a']) {
+    results.push((await send('s', model))()?.system);
+  }
+  assert.deepEqual(results, ['A', undefined, 'B', undefined, 'A']);
+});
+
+test('saved choices override the default, including per-request injection', async () => {
+  for (const frequency of ['always', 'first', switched]) {
+    assert.equal(validateState({ rules, frequency }).frequency, frequency);
   }
   const send = gateway('always');
   for (let i = 0; i < 3; i++) assert.equal((await send('s', 'one/a'))().system, 'A');
