@@ -69,18 +69,15 @@ option { color:var(--fg); background:var(--card) }
   select:open::picker-icon { transform:translateY(1px) rotate(225deg) }
   select::picker(select) {
     margin-block:6px; padding:5px; border:0; border-radius:11px; color:var(--fg); background:var(--card);
-    box-shadow:var(--shadow); min-width:max(112px,anchor-size(width)); scrollbar-width:none;
+    box-shadow:var(--shadow); min-width:anchor-size(width); scrollbar-width:none;
     opacity:0; transform-origin:top center; transform:translateY(-4px) scale(.96);
     transition:opacity .13s ease,transform .2s var(--ease),display .15s allow-discrete,overlay .15s allow-discrete;
   }
   select:open::picker(select) { opacity:1; transform:none }
   @starting-style { select:open::picker(select) { opacity:0; transform:translateY(-5px) scale(.95) } }
-  option { display:flex; align-items:center; gap:10px; height:30px; padding:0 9px; border-radius:7px; background:transparent; cursor:pointer }
+  option { display:flex; align-items:center; height:30px; padding:0 9px; border-radius:7px; background:transparent; cursor:pointer }
   option::checkmark { content:none }
-  option:checked::after {
-    content:""; margin-left:auto; width:5px; height:10px; border:solid currentColor; border-width:0 1.6px 1.6px 0;
-    transform:translate(-2px,-1px) rotate(45deg);
-  }
+  option:checked { background:var(--pill) }
   option:is(:hover,:focus,:active) { background:var(--hover); color:var(--fg) }
 }
 #error { padding:10px 14px; color:var(--magpie-red,#dc5858); overflow-wrap:anywhere }
