@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { onProvider } from '../prompts.middleware.js';
+import { autoGroupAliases, canonicalModelId } from '../lib/prompts.js';
 import { catalogHeaders, cleanModels, localCatalogUrl, writeCatalog } from '../lib/catalog.mjs';
 import { mkdtemp, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
@@ -28,6 +29,48 @@ test('a group rule applies to every attempt alongside the routed model rule', ()
   assert.equal(onProvider({ system: 'original' }, otherGroup).system, 'original\n\nA 的规则');
   const bareAlias = { ...first, model: 'development' };
   assert.equal(onProvider({ system: 'original' }, bareAlias).system, 'original\n\nA 的规则');
+});
+
+test('automatic groups match gateway IDs and still apply the routed provider rule once', () => {
+  const ctx = context('chat');
+  const rules = ctx.options.rules;
+  rules['auto/kimi-k3.1-pro'] = { prompt: 'K', position: 'prepend' };
+  rules['auto/deepseek-v4.1-flash'] = { prompt: 'D' };
+  rules['auto/glm-5.4'] = { prompt: 'G' };
+  ctx.options.autoGroups = autoGroupAliases(rules);
+  const run = model => onProvider({ messages: [{ role: 'system', content: 'base' }] },
+    { ...ctx, model }).messages[0].content;
+  for (const model of ['group/auto-kimi-k3-1-pro', 'auto/kimi-k3.1-pro', 'group/auto-kimi-k3-1-pro:high[1m]']) {
+    assert.equal(run(model), 'K\n\nbase\n\nA 的规则');
+  }
+  assert.equal(run('group/auto-deepseek-v4-1-flash'), 'base\n\nD\n\nA 的规则');
+  assert.equal(run('group/auto-glm-5-4'), 'base\n\nG\n\nA 的规则');
+  for (const model of ['group/kimi-k3-1-pro', 'one/kimi-k3.1-pro', 'kimi-k3.1-pro', 'group/auto-glm-5-4-free']) {
+    assert.equal(run(model), 'base\n\nA 的规则');
+  }
+  rules['auto/kimi-k3.1-pro'].enabled = false;
+  assert.equal(run('group/auto-kimi-k3-1-pro'), 'base\n\nA 的规则');
+});
+
+test('exact rules take priority, including paused rules, and ambiguous aliases never guess', () => {
+  const ctx = context('anthropic', 'none');
+  ctx.model = 'group/auto-glm-5-4';
+  const rules = ctx.options.rules = { 'auto/glm-5.4': { prompt: 'public' } };
+  assert.equal(onProvider({}, ctx).system, 'public');
+  rules['auto/glm-5-4'] = { prompt: 'other' };
+  assert.equal(onProvider({}, ctx), undefined);
+  rules[ctx.model] = { prompt: 'exact' };
+  assert.equal(onProvider({}, ctx).system, 'exact');
+  rules[ctx.model].enabled = false;
+  assert.equal(onProvider({}, ctx), undefined);
+});
+
+test('only automatic groups normalize version separators and vendor snapshot dates', () => {
+  assert.equal(canonicalModelId('auto/DeepSeek-V4p1-flash-260910'), 'group/auto-deepseek-v4-1-flash');
+  assert.equal(canonicalModelId('auto/vendor/GLM_5.4@20261101'), 'group/auto-glm-5-4');
+  assert.equal(canonicalModelId('auto/kimi-k2-0905'), 'group/auto-kimi-k2-0905');
+  assert.equal(canonicalModelId('auto/gpt-4o-2024-08-06'), 'group/auto-gpt-4o-2024-08-06');
+  assert.equal(canonicalModelId('one/kimi-k3.1-pro-261024'), 'one/kimi-k3.1-pro-261024');
 });
 
 test('disabled, empty and missing rules are no-ops', () => {

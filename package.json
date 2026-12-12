@@ -1,6 +1,6 @@
 {
   "name": "magpie-model-prompts",
-  "version": "2.2.3",
+  "version": "2.2.4",
   "description": "为不同模型和路由组设置系统提示词，自定义注入时机和位置。",
   "type": "module",
   "main": "./index.mjs",

@@ -88,6 +88,17 @@ test('a group uses the previous real member for each independent attempt and str
   assert.equal((await turn())('two/a').system, 'base\n\ngroup\n\nB');
 });
 
+test('a change in automatic group spelling is not a switch, but a different routed model is', async () => {
+  const catalog = 'auto/kimi-k3.1-pro', internal = 'group/auto-kimi-k3-1-pro';
+  const send = gateway(switched, async () =>
+    Response.json({ route: { asked: internal, done: true, status: 200, model: 'one/a' } }));
+  assert.equal((await send('s', internal))('one/a').system, 'A');
+  const repeat = await send('s', catalog);
+  assert.equal(repeat('one/a'), undefined);
+  assert.equal(repeat('two/a').system, 'B');
+  assert.equal((await send('s', 'auto/glm-5.4'))('one/a').system, 'A');
+});
+
 test('all four protocols recognize replayed history and independent identical openings without session headers', async () => {
   const user = { role: 'user', content: 'hello' };
   const answer = { role: 'assistant', content: 'hi' };

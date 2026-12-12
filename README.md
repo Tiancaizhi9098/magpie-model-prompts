@@ -68,6 +68,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\install.ps1 -MagpiePath "D
 
 - 使用 Magpie 路由完成后的供应商 ID 和模型 ID 精确匹配，不会把同名的不同供应商混在一起。
 - 使用完整的路由组 ID（如 `group/development`）发起请求时，组提示词与实际选中的模型提示词一起生效。重试时按本次实际路由和注入频率判断。
+- 自 2.2.4 起，自动路由组在列表里显示的 `auto/kimi-k3.1-pro` 和网关里的 `group/auto-kimi-k3-1-pro` 匹配同一条规则。已有的自动路由组配置无需重新保存。直接请求单个供应商的模型时，不会套用组提示词。
 - 支持 Anthropic Messages、OpenAI Chat Completions、OpenAI Responses、Gemini。
 - 保留原有系统指令、缓存标记、工具定义、对话、模型和推理参数，仅按所选位置加入内容。头部插入会改变原提示前缀，可能影响上游提示缓存的命中。
 - 空提示词和暂停的规则不修改请求。Magpie 自己生成标题、路由分类等内部请求不在作用范围。
