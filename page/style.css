@@ -68,17 +68,18 @@ option { color:var(--fg); background:var(--card) }
   }
   select:open::picker-icon { transform:translateY(1px) rotate(225deg) }
   select::picker(select) {
-    margin-block:6px; padding:5px; border:0; border-radius:11px; color:var(--fg); background:var(--card);
+    margin-block:6px; padding:6px; border:0; border-radius:12px; color:var(--fg); background:var(--card);
     box-shadow:var(--shadow); min-width:anchor-size(width); scrollbar-width:none;
     opacity:0; transform-origin:top center; transform:translateY(-4px) scale(.96);
     transition:opacity .13s ease,transform .2s var(--ease),display .15s allow-discrete,overlay .15s allow-discrete;
   }
   select:open::picker(select) { opacity:1; transform:none }
   @starting-style { select:open::picker(select) { opacity:0; transform:translateY(-5px) scale(.95) } }
-  option { display:flex; align-items:center; height:30px; padding:0 9px; border-radius:7px; background:transparent; cursor:pointer }
+  option { display:flex; align-items:center; height:30px; padding:0 8px; border-radius:6px; background:transparent; cursor:pointer }
+  option + option { margin-top:4px }
   option::checkmark { content:none }
   option:checked { background:var(--pill) }
-  option:is(:hover,:focus,:active) { background:var(--hover); color:var(--fg) }
+  option:is(:hover,:active),option:focus-visible:not(:checked) { background:var(--hover); color:var(--fg) }
 }
 #error { padding:10px 14px; color:var(--magpie-red,#dc5858); overflow-wrap:anywhere }
 .workspace { display:grid; grid-template-columns:clamp(224px,29%,310px) minmax(0,1fr); flex:1; min-height:0 }
@@ -94,7 +95,7 @@ aside { border-right:1px solid var(--line); padding:12px 9px 8px; background:var
 .model span { overflow:hidden; text-overflow:ellipsis; white-space:nowrap }
 .model span:first-child { flex:1 }
 .model span:last-child { max-width:39%; color:var(--muted); font-size:12px }
-.model[aria-pressed=true],.model[aria-pressed=true]:hover { background:var(--card); box-shadow:var(--edge); color:var(--fg); font-weight:500 }
+.model[aria-pressed=true],.model[aria-pressed=true]:hover { background:var(--card); box-shadow:var(--edge); color:var(--fg) }
 .model.configured::after { content:""; flex:none; width:6px; height:6px; background:var(--fg); border-radius:50% }
 .model.paused::after { background:transparent; border:1px solid var(--muted); box-sizing:border-box }
 section { padding:13px 15px 15px; overflow:auto }

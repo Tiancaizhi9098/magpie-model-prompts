@@ -1,7 +1,7 @@
 {
   "name": "magpie-model-prompts",
-  "version": "2.2.2",
-  "description": "在 Magpie 中自动识别模型，为每个模型分别粘贴并追加系统提示词。",
+  "version": "2.2.3",
+  "description": "为不同模型和路由组设置系统提示词，自定义注入时机和位置。",
   "type": "module",
   "main": "./index.mjs",
   "license": "MIT",
@@ -12,7 +12,7 @@
   "scripts": { "test": "node --test test/*.test.mjs" },
   "magpie": {
     "name": "模型提示词",
-    "summary": { "zh": "自动识别本机模型，分别粘贴提示词，选择头部或末尾插入。", "en": "Detect local Magpie models and add a different prompt before or after each model's instructions." },
+    "summary": { "zh": "为不同模型和路由组设置系统提示词，自定义注入时机和位置。", "en": "Set system prompts for individual models and routing groups. Choose when and where to insert them." },
     "hooks": "./lib/turns.mjs",
     "middleware": "./runtime.middleware.js",
     "page": {
