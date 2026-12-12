@@ -21,7 +21,7 @@ test('independent store keeps large Unicode prompts, runtime data and revisions 
     assert.equal((await loadState(directory)).revision,state.revision);
     // The generated entry must import the normal hook and preserve arbitrary text.
     await writeFile(join(plugin,'package.json'),'{"type":"module"}');
-    await writeFile(join(plugin,'prompts.middleware.js'),'export const onProvider=(body,ctx)=>ctx.options.rules["test/model"].prompt;');
+    await writeFile(join(plugin,'prompts.middleware.js'),'export function onRequest(){} export const onProvider=(body,ctx)=>ctx.options.rules["test/model"].prompt;');
     const generated=await import(pathToFileURL(join(plugin,'runtime.middleware.js')));
     assert.equal(generated.onProvider({},{}),prompt);
     await assert.rejects(()=>saveState(directory,plugin,{rules:{}},'stale'),{status:409});
@@ -48,7 +48,7 @@ test('loopback service saves over 64 KB, enforces access and conflicts, and relo
     assert.equal(preflight.status,204);assert.equal(preflight.headers.get('access-control-allow-origin'),'null');
     assert.match((await fetch(base+'/editor.html')).headers.get('content-security-policy'),/sandbox allow-scripts/);
     const prompt='长提示词：中文测试。'.repeat(15000);
-    const response=await fetch(base+'/api/state',{method:'POST',headers,body:JSON.stringify({revision:'empty',state:{rules:{'test/model':{prompt,position:'prepend'}}}})});
+    const response=await fetch(base+'/api/state',{method:'POST',headers,body:JSON.stringify({revision:'empty',state:{frequency:'first-or-switch',rules:{'test/model':{prompt,position:'prepend'}}}})});
     assert.equal(response.status,200);const saved=await response.json();
     assert.equal(saved.rules['test/model'].prompt,prompt);
     const conflict=await fetch(base+'/api/state',{method:'POST',headers,body:JSON.stringify({revision:'empty',state:{rules:{}}})});
@@ -59,6 +59,7 @@ test('loopback service saves over 64 KB, enforces access and conflicts, and relo
     service=await createService({pluginRoot:plugin,directory,port:0});
     const restarted=await (await fetch(service.base+'/api/state',{headers:{authorization:'Bearer '+service.token}})).json();
     assert.equal(restarted.rules['test/model'].prompt,prompt);
+    assert.equal(restarted.frequency,'first-or-switch');
     assert.equal(restarted.revision,saved.revision);
   } finally { if(service)await new Promise(resolve=>service.server.close(resolve));await rm(root,{recursive:true,force:true}); }
 });

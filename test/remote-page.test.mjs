@@ -10,8 +10,9 @@ const locationURL = 'https://magpie.example/_magpie/plugin/test-id/page/launch.h
 const loopback = 'http://127.0.0.1:34931';
 const token = 'example-editor-token';
 
-async function launch(service) {
+async function launch(service, misses = 0) {
   let destination;
+  const delays = [];
   const status = { textContent: '' };
   await runInNewContext(launcher, {
     URL,
@@ -19,14 +20,14 @@ async function launch(service) {
     document: {
       getElementById: () => status,
       createElement: () => ({ remove() {} }),
-      head: { append: (script) => script.onload() },
+      head: { appendChild: (script) => misses-- > 0 ? script.onerror() : script.onload() },
     },
     location: { href: locationURL, replace: (url) => { destination = url; } },
     window: { MODEL_PROMPT_SERVICE: { base: loopback, token } },
-    setTimeout: (callback) => queueMicrotask(callback),
+    setTimeout: (callback, ms) => { delays.push(ms); queueMicrotask(callback); },
   });
   assert.equal(status.textContent, '');
-  return destination;
+  return { destination, delays };
 }
 
 test('declares the local editor to Magpie and preserves custom ports', () => {
@@ -39,9 +40,13 @@ test('declares the local editor to Magpie and preserves custom ports', () => {
 
 test('launches a remote editor through the Magpie page service', async () => {
   const service = 'https://magpie.example/_magpie/plugin/test-id/_magpie/service/';
-  assert.equal(await launch(service), service + 'editor.html#' + token);
+  assert.deepEqual(await launch(service), { destination: service + 'editor.html#' + token, delays: [] });
 });
 
 test('falls back to loopback when the bridge offers no page service', async () => {
-  assert.equal(await launch(''), loopback + '/editor.html#' + token);
+  assert.deepEqual(await launch(''), { destination: loopback + '/editor.html#' + token, delays: [] });
+});
+
+test('cold start retries promptly and stops waiting once the service is ready', async () => {
+  assert.deepEqual(await launch('', 3), { destination: loopback + '/editor.html#' + token, delays: [100, 200, 400] });
 });

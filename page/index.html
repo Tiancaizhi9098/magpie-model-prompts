@@ -9,30 +9,46 @@
   <script src="app.js" defer></script>
 </head>
 <body>
-  <header class="header">
-    <div><strong class="setting-title">启用模型提示词</strong><p class="subtitle">为不同模型设置自己的提示词，保存后用于后续请求。</p></div>
-    <label class="toggle master"><span class="sr-only">启用模型提示词</span><input id="enabled" type="checkbox" checked></label>
-  </header>
-  <div id="error" class="notice error" role="alert" hidden></div>
-  <main class="workspace">
-    <aside class="sidebar">
-      <div class="list-heading"><strong>模型与路由组 <span id="count" class="count">0</span></strong><button id="refresh" type="button" class="quiet">刷新</button></div>
-      <label class="sr-only" for="search">搜索模型</label><input id="search" type="search" placeholder="搜索模型或供应商…" autocomplete="off">
-      <div id="models" class="model-list" role="list" aria-label="模型列表"></div>
-      <p id="catalog-status" class="catalog-status" aria-live="polite">正在识别 Magpie 模型…</p>
-    </aside>
-    <section class="editor" aria-label="模型提示词编辑器">
-      <div id="empty" class="empty"><h2>选择模型</h2><p>选择左侧模型，粘贴它专用的提示词。<br>新增模型后点击刷新。</p></div>
-      <div id="editing" hidden>
-        <div class="editor-heading"><div><h2 id="model-name"></h2><code id="model-id"></code></div><label class="toggle"><span>启用</span><input id="rule-enabled" type="checkbox" checked></label></div>
-        <div class="position-row"><label for="position">插入位置</label><select id="position"><option value="prepend">头部 · 原提示词之前</option><option value="append" selected>末尾 · 原提示词之后</option></select></div>
-        <div class="field-heading"><label for="prompt">自定义提示词</label><span id="length">0 字</span></div>
-        <textarea id="prompt" placeholder="把这个模型专用的提示词粘贴到这里。&#10;&#10;例如：&#10;始终使用简体中文。先给结论，再说明关键依据。修改代码后完成必要验证。" spellcheck="false"></textarea>
-        <p id="position-hint" class="hint">保留原有系统提示词，在末尾加入这段内容。留空即不添加。</p>
-      </div>
-      <footer class="editor-footer"><span id="save-status" role="status">正在连接 Magpie…</span><button id="save" class="primary" type="button" disabled>保存全部</button></footer>
-    </section>
+  <main>
+    <header>
+      <label class="toggle title">模型提示词<input id="enabled" type="checkbox" role="switch" checked disabled aria-label="启用模型提示词"></label>
+      <label>注入频率
+        <select id="frequency" disabled>
+          <option value="always">每次请求</option>
+          <option value="first-or-switch">首轮及换模型时</option>
+          <option value="first">仅对话首轮</option>
+        </select>
+      </label>
+      <button id="save" type="button" disabled aria-live="polite">保存全部</button>
+    </header>
+    <div id="error" role="alert" hidden></div>
+    <div class="workspace">
+      <aside>
+        <div class="search">
+          <input id="search" type="search" placeholder="搜索模型或路由组" aria-label="搜索模型或路由组" autocomplete="off" disabled>
+          <button id="refresh" type="button" aria-label="刷新模型列表">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 4v6h-6M4 20v-6h6M4.6 9a8 8 0 0 1 13.2-3L20 9M4 15l2.2 3a8 8 0 0 0 13.2-3"/></svg>
+          </button>
+        </div>
+        <div id="models" role="group" aria-label="模型与路由组"></div>
+      </aside>
+      <section aria-label="提示词编辑器">
+        <div id="empty" role="status">正在加载…</div>
+        <div id="editing" hidden>
+          <div class="controls">
+            <h1 id="model-id"></h1>
+            <label>插入位置
+              <select id="position">
+                <option value="prepend">头部</option>
+                <option value="append" selected>末尾</option>
+              </select>
+            </label>
+            <label class="toggle">启用<input id="rule-enabled" type="checkbox" role="switch" checked aria-label="启用当前规则"></label>
+          </div>
+          <textarea id="prompt" aria-label="自定义提示词" spellcheck="false"></textarea>
+        </div>
+      </section>
+    </div>
   </main>
-  <p class="footnote">支持 Claude Code、Codex、OpenCode 等经过 Magpie 的请求。调用路由组时，组提示词和实际模型的提示词都生效。</p>
 </body>
 </html>
